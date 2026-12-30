@@ -1,0 +1,406 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mi piano</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="theme-color" content="#4f6f52">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;800&display=swap">
+<style>
+:root{--bg:#faf7f1;--card:#fff;--ink:#1c1d1c;--mute:#62665f;--line:#e8e3d9;--accent:#4f6f52;--soft:#e6ede3;--ok:#2f7a4a;--bad:#b0453a;color-scheme:light}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#161816;--card:#202320;--ink:#f1efe9;--mute:#a8ada6;--line:#323732;--accent:#a3c4a5;--soft:#2a352b;--ok:#8fd19e;--bad:#ff9a8d;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#161816;--card:#202320;--ink:#f1efe9;--mute:#a8ada6;--line:#323732;--accent:#a3c4a5;--soft:#2a352b;--ok:#8fd19e;--bad:#ff9a8d;color-scheme:dark}
+body{margin:0 auto;max-width:640px;padding:20px 16px calc(90px + env(safe-area-inset-bottom));background:var(--bg);color:var(--ink);font:16px/1.55 Manrope,system-ui,sans-serif}
+h1{font-size:1.6rem;font-weight:800;letter-spacing:-.03em;margin:0}h2{font-size:1.1rem;font-weight:800;letter-spacing:-.01em;margin:24px 0 10px}
+header,.row{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+button,select,input,textarea{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:12px;padding:9px 14px}
+button{cursor:pointer;font-weight:600}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+#timer,#rec,#pub,#add,#addsong{background:var(--accent);border-color:var(--accent);color:var(--bg)}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;justify-content:center;z-index:5;background:var(--card);border-top:1px solid var(--line);padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
+nav button{flex:1;max-width:105px;border:0;background:none;color:var(--mute);font-size:.75rem;padding:10px 0}
+nav button[aria-selected=true]{background:var(--soft);color:var(--accent)}
+section{display:none}section.on{display:block}
+#hoy>.row:first-child{background:var(--soft);border-radius:20px;padding:20px;margin-top:16px}
+#clock{font-weight:800;font-size:3.2rem;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+.ej{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;font-weight:600}
+li{padding:8px 0}details{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 16px;margin-bottom:8px}
+summary{cursor:pointer;font-weight:600}small,.mute{color:var(--mute)}
+textarea{width:100%;box-sizing:border-box;min-height:70px}
+input[type=checkbox]{accent-color:var(--accent)}audio{width:100%;margin-top:8px}
+svg{width:100%;max-height:200px;color:var(--ink)}
+#keys{position:relative;display:flex;height:150px;touch-action:manipulation}
+#keys button{padding:0;border:1px solid #1c1d1c;border-radius:0 0 8px 8px}
+.w{flex:1;background:#fff!important;color:#1c1d1c!important;display:flex;align-items:flex-end;justify-content:center}
+.b{position:absolute;width:7.5%;height:60%;background:#1c1d1c!important}
+#msg{min-height:1.5em;text-align:center;font-weight:600}
+#cal{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+#cal i{aspect-ratio:1;background:var(--card);border:1px solid var(--line);border-radius:10px;font-style:normal;font-size:.75rem;display:grid;place-items:center}
+#cal i.on{background:var(--accent);color:var(--bg)}
+#badges{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+#badges div{border-radius:16px;padding:12px;font-weight:600;color:#2b2a26}
+#badges div.off{background:none!important;border:1px dashed var(--line);color:var(--mute)}
+</style>
+</head>
+<body>
+<header><h1>Mi piano</h1><div><button id="theme">Modo</button> <button id="login" hidden>Entrar con Google</button></div></header>
+<small id="sync">Guardando en este dispositivo</small>
+<nav></nav>
+
+<section id="hoy">
+<div class="row"><span id="clock">00:00</span><button id="timer">Empezar a practicar</button></div>
+<div class="row"><h2>Ejercicio del día</h2><select id="modo" aria-label="Tu nivel"><option value="cero">Desde cero</option><option value="avanzado">Ya sé tocar</option></select></div>
+<p class="ej"></p>
+<h2>Rutina de 20 minutos</h2>
+<ol>
+<li>3 min: postura y dedos. Espalda derecha, hombros sueltos, dedos curvos. Tocá de Do a Sol y volvé, lento.</li>
+<li>5 min: lectura en la pestaña Notas.</li>
+<li>7 min: tu lección actual. Primero cada mano sola.</li>
+<li>5 min: practicá el ejercicio del día y grabalo en Amigos.</li>
+</ol>
+<label for="diary">Nota de hoy: qué salió y qué costó</label>
+<textarea id="diary"></textarea>
+</section>
+
+<section id="lecciones"><p class="mute">Pasá a la siguiente cuando te salga 3 veces seguidas sin parar. Dedos: 1 es el pulgar, 5 el meñique.</p><div id="list"></div></section>
+
+<section id="notas">
+<div class="row"><label>Nivel <select id="level">
+<option value="0">Sol, Do a Sol</option><option value="1">Fa, Do a Sol</option>
+<option value="2">Sol, octava</option><option value="3">Fa, octava</option><option value="4">Las dos claves</option>
+</select></label><button id="midi">Conectar teclado</button></div>
+<svg id="staff" viewBox="0 0 220 140" role="img" aria-label="Nota en el pentagrama"></svg>
+<div id="msg" aria-live="polite">Tocá la nota que ves</div>
+<div id="keys"></div>
+</section>
+
+<section id="temas">
+<h2>Mis temas</h2>
+<p class="mute">Arriba aparece el que hace más que no tocás.</p>
+<div class="row"><input id="song" aria-label="Nombre del tema" placeholder="Nombre del tema"><button id="addsong">Agregar</button></div>
+<ul id="songs"></ul>
+</section>
+
+<section id="progreso"><h2 id="stats"></h2><p id="acc"></p><h2>Logros</h2><div id="badges"></div><h2>Últimos 28 días</h2><div id="cal"></div><h2>Tus notas</h2><ul id="log"></ul></section>
+
+<section id="amigos">
+<p id="guest">Entrá con Google para usar esta parte.</p>
+<div id="social" hidden>
+<h2>Tu audio de hoy</h2>
+<p class="ej"></p>
+<div class="row"><button id="rec">Grabar (máx. 30 s)</button><button id="pub" hidden>Publicar</button></div>
+<audio id="preview" controls hidden></audio>
+<p id="recmsg" aria-live="polite"></p>
+<h2>Ranking de rachas</h2><button id="refresh">Actualizar</button><ol id="rank"></ol>
+<h2>Agregar amigo</h2>
+<p class="mute">Se ven recién cuando los dos se agregan.</p>
+<p><button id="copy">Copiar mi código</button></p>
+<div class="row"><input id="code" aria-label="Código de tu amigo" placeholder="Código de tu amigo"><button id="add">Agregar</button></div>
+</div>
+</section>
+
+<script type="module">
+// PEGÁ ACÁ tu configuración de Firebase (ver LEEME)
+const firebaseConfig = {
+
+  apiKey: "AIzaSyDSVaI9h9qI9Zm_1oT2XrVPXDsd5jZQlJQ",
+
+  authDomain: "pianopro-c665a.firebaseapp.com",
+
+  projectId: "pianopro-c665a",
+
+  storageBucket: "pianopro-c665a.firebasestorage.app",
+
+  messagingSenderId: "1080372598171",
+
+  appId: "1:1080372598171:web:92d6b0524709a59f023d3e",
+
+  measurementId: "G-FZK2BZY8JT"
+
+};
+
+
+const $=id=>document.getElementById(id);
+const key=(d=new Date())=>d.toLocaleDateString('sv');
+const KEY='miPiano';
+let data={days:{},done:{}};
+try{data=JSON.parse(localStorage.getItem(KEY))||data}catch{}
+let push=()=>{},streakNow=0,lastDay='';
+const day=()=>data.days[key()]??={sec:0,ok:0,total:0,note:''};
+function save(){try{localStorage.setItem(KEY,JSON.stringify(data))}catch{}push();progress()}
+
+// Modo claro u oscuro
+const root=document.documentElement,sys=matchMedia('(prefers-color-scheme:dark)');
+const isDark=()=>root.dataset.theme?root.dataset.theme==='dark':sys.matches;
+const label=()=>$('theme').textContent=isDark()?'Modo claro':'Modo oscuro';
+try{const t=localStorage.getItem('modoVisual');if(t)root.dataset.theme=t}catch{}
+$('theme').onclick=()=>{root.dataset.theme=isDark()?'light':'dark';try{localStorage.setItem('modoVisual',root.dataset.theme)}catch{}label()};
+label();
+
+// Pestañas
+['hoy','lecciones','notas','temas','progreso','amigos'].forEach((id,i)=>{
+  const b=document.createElement('button');b.textContent=id[0].toUpperCase()+id.slice(1);
+  b.onclick=()=>{document.querySelectorAll('section').forEach(s=>s.classList.toggle('on',s.id===id));
+    document.querySelectorAll('nav button').forEach(x=>x.setAttribute('aria-selected',x===b))};
+  document.querySelector('nav').append(b);if(!i)b.click();
+});
+
+// Cronómetro
+let start=0,tick;
+const fmt=s=>[s/60,s%60].map(n=>String(Math.floor(n)).padStart(2,'0')).join(':');
+const elapsed=()=>start?Math.floor((Date.now()-start)/1000):0;
+const clock=()=>$('clock').textContent=fmt(day().sec+elapsed());
+function stop(){if(!start)return;day().sec+=elapsed();start=0;clearInterval(tick);$('timer').textContent='Seguir practicando';save();clock()}
+$('timer').onclick=()=>{if(start)return stop();start=Date.now();tick=setInterval(clock,500);$('timer').textContent='Pausar y guardar'};
+addEventListener('pagehide',stop);
+$('diary').onchange=e=>{day().note=e.target.value;save()};
+
+// Lecciones
+const L=[
+['Encontrá el Do central','Las teclas negras van en grupos de 2 y 3. Do es la blanca a la izquierda de cada grupo de 2. Buscá el Do más cercano al centro.'],
+['Mano derecha: Do a Sol','Pulgar en Do central. Do Re Mi Fa Sol con dedos 1 2 3 4 5, y volvé.'],
+['Mano izquierda: Do a Sol','Meñique en el Do de abajo del central. Do Re Mi Fa Sol con dedos 5 4 3 2 1, y volvé.'],
+['Pulso parejo','Con un metrónomo a 60, una nota por clic. Después, cada nota dura 2 y 4 clics.'],
+['Himno a la alegría (derecha)','Mi Mi Fa Sol | Sol Fa Mi Re | Do Do Re Mi | Mi Re Re'],
+['Manos juntas: nota larga','La izquierda sostiene Do durante 4 tiempos mientras la derecha toca Do Re Mi Fa.'],
+['Himno con bajo','Repetí el Himno. Al inicio de cada compás la izquierda toca Do; en el último, Sol.'],
+['Tus primeros acordes','Izquierda: Do (Do Mi Sol), Fa (Fa La Do) y Sol (Sol Si Re). Cambiá despacio.'],
+['Escala de Do mayor','Derecha: dedos 1 2 3 1 2 3 4 5. El pulgar pasa por debajo después de Mi.'],
+['Leer una partitura nueva','Elegí una pieza para principiantes. Mirá la clave, contá el ritmo en voz alta, manos separadas y después juntas, muy lento.']];
+L.forEach(([t,d],i)=>{
+  const el=document.createElement('details');
+  el.innerHTML=`<summary>${i+1}. ${t}</summary><p>${d}</p><label><input type="checkbox"> Ya me sale</label>`;
+  const c=el.querySelector('input');c.onchange=()=>{data.done[i]=c.checked;save()};
+  $('list').append(el);
+});
+
+// Ejercicio del día: el mismo para todos. D = derecha, I = izquierda
+const EJ=`D: Do Re Mi Re Do, lento
+I: Do Re Mi Re Do, lento
+D: Do Re Mi Fa Sol y volver
+I: Do Re Mi Fa Sol y volver
+D: Do Do Re Re Mi Mi Fa Fa Sol
+I: Sol Fa Mi Re Do, dos veces
+Repaso: Do a Sol, primero D y después I
+D: Do Mi Re Fa Mi Sol, y Do
+I: Do Mi Re Fa Mi Sol, y Do
+D: Do Mi Sol Mi Do
+I: Do Mi Sol Mi Do
+D: Do (2 tiempos) Re Mi Fa (2 tiempos) Sol (4 tiempos)
+D: Mi Mi Fa Sol Sol Fa Mi Re
+D: Himno a la alegría: Mi Mi Fa Sol Sol Fa Mi Re Do Do Re Mi Mi Re Re
+Juntas: I sostiene Do; D toca Do Re Mi Fa Sol
+Juntas: Do a Sol y volver, las dos a la vez
+Juntas: I toca Do y Sol (4 tiempos cada uno); D toca Mi Fa Sol Fa
+Juntas: I una nota cada 4 tiempos (Do, Sol, Do); D la primera frase del Himno
+I: acorde Do Mi Sol, 4 veces parejo
+I: alternar acordes Do Mi Sol y Si Re Sol
+Juntas: I acordes de Do y Sol; D Mi Re Do Re
+D: escala de Do, una octava, subiendo
+D: escala de Do, subir y bajar
+I: escala de Do, subir y bajar
+I: acordes Do, Fa, Sol, Do
+Juntas: I acordes Do, Fa, Sol, Do; D Mi Fa Re Mi
+Juntas: Himno a la alegría con un bajo por compás
+Juntas: Himno a la alegría con acordes de Do y Sol
+Juntas: escala de Do a dos manos, muy lento
+Muestra: tu mejor versión del Himno a la alegría`.split('\n');
+const AV=`Tocá un tema tuyo de memoria, de principio a fin
+Escalas de Do, Sol y Fa mayor, dos manos, dos octavas
+Sacá de oído la melodía de una canción
+Tocá un tema tuyo en otra tonalidad
+Improvisá 1 minuto sobre Do, Sol, La menor y Fa
+Arpegios de Do, Fa y Sol a dos manos
+Un tema tuyo con otro ritmo o estilo
+Leé a primera vista una partitura que no conozcas`.split('\n');
+const nro=Math.max(0,Math.round((Date.parse(key())-Date.parse('2026-12-29'))/864e5));
+const idx=nro<30?nro:20+(nro-30)%10;
+function ej(){
+  const av=data.nivel==='avanzado';$('modo').value=av?'avanzado':'cero';
+  const t=av?`Desafío: ${AV[nro%AV.length]}.`:`Día ${nro+1}, ${idx<7?'inicial':idx<14?'fácil':idx<21?'intermedio':'avanzado'}. ${EJ[idx]}.`;
+  document.querySelectorAll('.ej').forEach(e=>e.textContent=t);
+}
+$('modo').onchange=e=>{data.nivel=e.target.value;ej();save()};
+
+// Repertorio
+function temas(){
+  $('songs').innerHTML='';
+  (data.temas||[]).filter(t=>!t.x).sort((a,b)=>a.u.localeCompare(b.u)).forEach(t=>{
+    const li=document.createElement('li');li.textContent=`${t.n} (${t.u?'última vez '+t.u:'sin tocar todavía'}) `;
+    const ok=document.createElement('button'),del=document.createElement('button');
+    ok.textContent='Lo toqué hoy';ok.onclick=()=>{t.u=key();day().hecho=true;save();temas()};
+    del.textContent='Quitar';del.onclick=()=>{t.x=true;save();temas()};
+    li.append(ok,' ',del);$('songs').append(li);
+  });
+}
+$('addsong').onclick=()=>{
+  const n=$('song').value.trim().slice(0,60);if(!n)return;
+  data.temas??=[];const t=data.temas.find(t=>t.n===n);
+  if(t)t.x=false;else data.temas.push({n,u:''});
+  $('song').value='';save();temas();
+};
+
+// Lectura de notas
+const N=['Do','Re','Mi','Fa','Sol','La','Si'],ST=[0,2,4,5,7,9,11];
+const midiOf=d=>12*(Math.floor(d/7)+1)+ST[d%7];
+let note,bass,missed=false,busy=false,base;
+let ac;
+function sound(m){ac??=new AudioContext();const o=ac.createOscillator(),g=ac.createGain();o.type='triangle';
+  o.frequency.value=440*2**((m-69)/12);g.gain.setValueAtTime(.3,ac.currentTime);
+  g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+.8);o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+.8)}
+function next(){
+  const lv=+$('level').value;bass=lv===4?Math.random()<.5:lv%2===1;
+  const low=bass?21:28,size=lv<2?5:8,prev=note;
+  do note=low+Math.floor(Math.random()*size);while(note===prev);
+  missed=busy=false;
+  const y=100-(note-(bass?18:30))*6;
+  let s='';for(let i=0;i<5;i++)s+=`<path d="M20 ${52+i*12}H200" stroke="currentColor"/>`;
+  if(y>=112||y<=40)s+=`<path d="M113 ${y}h30" stroke="currentColor"/>`;
+  s+=`<text x="24" y="${bass?84:96}" font-size="${bass?48:62}" fill="currentColor">${bass?'𝄢':'𝄞'}</text><ellipse cx="128" cy="${y}" rx="8" ry="6" fill="currentColor"/>`;
+  $('staff').innerHTML=s;
+  if(base!==(bass?48:60))keyboard(bass?48:60);
+}
+function keyboard(from){
+  base=from;const k=$('keys');k.innerHTML='';let w=0;
+  for(let m=from;m<=from+12;m++){
+    const i=ST.indexOf(m%12),b=document.createElement('button');
+    b.className=i<0?'b':'w';
+    if(i<0){b.style.left=`calc(${w*12.5}% - 3.75%)`;b.setAttribute('aria-label','Tecla negra')}else{b.textContent=N[i];w++}
+    b.onclick=()=>{sound(m);play(m)};k.append(b);
+  }
+}
+function play(m){
+  if(busy||!$('notas').classList.contains('on'))return;
+  const good=m===midiOf(note);
+  if(good){busy=true;day().total++;if(!missed)day().ok++;save();setTimeout(next,700)}else missed=true;
+  $('msg').textContent=good?`Bien, es ${N[note%7]}`:'Probá otra vez';
+  $('msg').style.color=`var(--${good?'ok':'bad'})`;
+}
+$('level').onchange=next;
+$('midi').onclick=async()=>{
+  try{const a=await navigator.requestMIDIAccess();
+    const hook=()=>{let n=0;a.inputs.forEach(i=>{n++;i.onmidimessage=({data:[s,m,v]})=>{if((s&240)===144&&v)play(m)}});
+      $('midi').textContent=n?'Teclado conectado':'No se detecta teclado'};
+    a.onstatechange=hook;hook();
+  }catch{$('midi').textContent='Este navegador no permite MIDI'}
+};
+
+// Progreso
+function progress(){
+  const e=Object.entries(data.days).sort().reverse(),did=d=>d&&(d.sec>=60||d.total>=10||d.hecho);
+  let streak=0,d=new Date();if(!did(data.days[key(d)]))d.setDate(d.getDate()-1);
+  while(did(data.days[key(d)])){streak++;d.setDate(d.getDate()-1)}
+  streakNow=streak;lastDay=e.find(([,v])=>did(v))?.[0]||'';
+  const sum=f=>e.reduce((a,[,v])=>a+v[f],0);
+  $('stats').textContent=`Racha: ${streak} ${streak===1?'día':'días'}. Total: ${Math.floor(sum('sec')/60)} min`;
+  $('acc').textContent=sum('total')?`Notas acertadas al primer intento: ${Math.round(100*sum('ok')/sum('total'))}% de ${sum('total')}`:'Todavía no practicaste lectura.';
+  $('badges').innerHTML='';
+  [['3 días seguidos',streak>=3,'#f3d9c6'],['7 días seguidos',streak>=7,'#f4e5b5'],['30 días seguidos',streak>=30,'#e3d6ee'],['100 minutos',sum('sec')>=6000,'#cfe3ea'],['100 notas leídas',sum('total')>=100,'#d8e6cf'],['Primer tema',(data.temas||[]).some(t=>!t.x),'#f2d4da']].forEach(([t,on,c])=>{
+    const b=document.createElement('div');b.textContent=on?t:t+' (pendiente)';b.style.background=c;if(!on)b.className='off';$('badges').append(b)});
+  $('cal').innerHTML='';
+  for(let i=27;i>=0;i--){const x=new Date();x.setDate(x.getDate()-i);const c=document.createElement('i');
+    c.textContent=x.getDate();c.className=did(data.days[key(x)])?'on':'';$('cal').append(c)}
+  $('log').innerHTML='';
+  e.filter(([,v])=>v.note).forEach(([k,v])=>{const li=document.createElement('li');li.textContent=`${k}: ${v.note}`;$('log').append(li)});
+}
+function paint(){
+  ej();temas();
+  document.querySelectorAll('#list input').forEach((c,i)=>c.checked=!!data.done[i]);
+  $('diary').value=data.days[key()]?.note||'';clock();progress();
+}
+paint();next();
+
+// Amigos
+function social(F,db,user){
+  $('guest').hidden=true;$('social').hidden=false;
+  const me=F.doc(db,'perfiles',user.uid);
+  const audioRef=(uid,d)=>F.doc(db,'perfiles',uid,'audios',d);
+  const yesterday=()=>{const d=new Date();d.setDate(d.getDate()-1);return key(d)};
+
+  async function rank(){
+    const mine=(await F.getDoc(me)).data()||{};
+    const rows=await Promise.all([user.uid,...(mine.amigos||[])].map(async id=>{
+      try{
+        const p=(await F.getDoc(F.doc(db,'perfiles',id))).data();
+        const a=(await F.getDoc(audioRef(id,key()))).data();
+        return {temas:p.temas||[],nombre:p.nombre,racha:p.ultimo>=yesterday()?p.racha:0,a};
+      }catch{return {nombre:'Falta que te agregue ('+id.slice(0,6)+')',racha:-1}}
+    }));
+    $('rank').innerHTML='';
+    rows.sort((a,b)=>b.racha-a.racha).forEach(r=>{
+      const li=document.createElement('li');
+      li.textContent=r.racha<0?r.nombre:`${r.nombre}: racha ${r.racha}. ${r.a?'Ya subió su audio':'Sin audio hoy'}`;
+      if(r.temas?.length){const t=document.createElement('div');t.className='mute';t.textContent='Temas: '+r.temas.join(', ');li.append(t)}
+      if(r.a){const el=document.createElement('audio');el.controls=true;
+        el.src=URL.createObjectURL(new Blob([r.a.audio.toUint8Array()],{type:r.a.tipo}));li.append(el)}
+      $('rank').append(li);
+    });
+  }
+  const refresh=()=>rank().catch(()=>$('recmsg').textContent='No se pudo cargar. Revisá las reglas.');
+
+  let rec,blob;
+  $('rec').onclick=async()=>{
+    if(rec?.state==='recording')return rec.stop();
+    try{
+      const stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false}});
+      const parts=[];rec=new MediaRecorder(stream,{audioBitsPerSecond:32000});
+      const limit=setTimeout(()=>rec.state==='recording'&&rec.stop(),30000);
+      rec.ondataavailable=e=>parts.push(e.data);
+      rec.onstop=()=>{clearTimeout(limit);stream.getTracks().forEach(t=>t.stop());
+        blob=new Blob(parts,{type:rec.mimeType});
+        $('preview').src=URL.createObjectURL(blob);$('preview').hidden=$('pub').hidden=false;
+        $('rec').textContent='Grabar de nuevo';$('recmsg').textContent='Escuchalo antes de publicar.'};
+      rec.start();$('rec').textContent='Detener';$('recmsg').textContent='Grabando…';
+    }catch{$('recmsg').textContent='No se pudo usar el micrófono. Revisá el permiso.'}
+  };
+  $('pub').onclick=async()=>{
+    if(blob.size>900000)return $('recmsg').textContent='El audio es muy pesado. Grabá uno más corto.';
+    try{
+      await F.setDoc(audioRef(user.uid,key()),{tipo:blob.type,audio:F.Bytes.fromUint8Array(new Uint8Array(await blob.arrayBuffer()))});
+      day().hecho=true;save();$('recmsg').textContent='Publicado';$('pub').hidden=true;refresh();
+    }catch{$('recmsg').textContent='No se pudo publicar. Probá de nuevo.'}
+  };
+  $('copy').onclick=()=>navigator.clipboard.writeText(user.uid).then(()=>$('copy').textContent='Código copiado');
+  $('add').onclick=async()=>{
+    const id=$('code').value.trim();
+    if(!/^[\w-]{10,128}$/.test(id)||id===user.uid)return $('recmsg').textContent='Ese código no sirve.';
+    await F.setDoc(me,{amigos:F.arrayUnion(id)},{merge:true});$('code').value='';refresh();
+  };
+  $('refresh').onclick=refresh;refresh();
+}
+
+// Firebase (opcional)
+if(firebaseConfig){
+  const u='https://www.gstatic.com/firebasejs/10.12.2/firebase-';
+  const [A,Au,F]=await Promise.all(['app','auth','firestore'].map(n=>import(u+n+'.js')));
+  const app=A.initializeApp(firebaseConfig),auth=Au.getAuth(app),db=F.getFirestore(app);
+  $('login').hidden=false;
+  $('login').onclick=()=>auth.currentUser?Au.signOut(auth).then(()=>{localStorage.removeItem(KEY);location.reload()}):Au.signInWithPopup(auth,new Au.GoogleAuthProvider());
+  Au.onAuthStateChanged(auth,async user=>{
+    if(!user)return;
+    const ref=F.doc(db,'users',user.uid);
+    try{
+      const cloud=(await F.getDoc(ref)).data();
+      if(cloud){
+        for(const [k,c] of Object.entries(cloud.days||{})){const l=data.days[k];
+          data.days[k]=l?{sec:Math.max(l.sec,c.sec),ok:Math.max(l.ok,c.ok),total:Math.max(l.total,c.total),note:l.note||c.note,hecho:!!(l.hecho||c.hecho)}:c}
+        data.done={...cloud.done,...data.done};
+        data.nivel=cloud.nivel||data.nivel||'cero';
+        const all=new Map((data.temas||[]).map(t=>[t.n,t]));
+        for(const c of cloud.temas||[]){const l=all.get(c.n);if(!l||c.u>=l.u)all.set(c.n,c)}
+        data.temas=[...all.values()];
+      }
+      const me=F.doc(db,'perfiles',user.uid);
+      push=()=>Promise.all([F.setDoc(ref,data),
+        F.setDoc(me,{nombre:user.displayName||'Sin nombre',racha:streakNow,ultimo:lastDay,temas:(data.temas||[]).filter(t=>!t.x).map(t=>t.n)},{merge:true})])
+        .catch(()=>$('sync').textContent='No se pudo sincronizar');
+      $('sync').textContent='Sincronizado con '+user.email;$('login').textContent='Salir';
+      save();paint();social(F,db,user);
+    }catch{$('sync').textContent='No se pudo leer la nube. Revisá las reglas.'}
+  });
+}
+</script>
+</body>
+</html>
